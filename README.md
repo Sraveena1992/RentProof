@@ -5,3 +5,11 @@ The app crops to 800 × 450 and flags overlapping pixels when any RGB channel di
 
 ## Development
 Python 3 with pip install playwright and playwright install chromium, then python verify.py. Linux system Chromium is preferred if installed. The test loads HTML in memory and uses synthetic images only. To restore history run git clone history.bundle rentproof from the extracted package root.
+
+## Version 2 • Deposit review
+Start with New case to remove sample charges. Enter whole INR, then review each deduction. Choose a charge to reference in the single photo pair and print one report per pair. The text response uses all current decisions. It is never sent automatically. No legal conclusions or guaranteed recoveries. Download before changing cases.
+
+Auto-align searches integer translations within ±16 pixels on each axis, with a green-channel estimate of global brightness drift. A clipped mean error above 17 prompts manual review. Recheck framing manually, especially for blank walls, rotation, shadows or perspective differences. The shift applies to the second crop. Brightness correction applies only to the difference test.
+
+## Validation log
+The initial fixed grid recovered 18 of 24 synthetic translations. Staggered sampling recovered 24 of 24 on the same development set. These are regression checks, not independent accuracy estimates. verify.py constructs a single synthetic scene with 24 offsets and brightness variants, half with a black 10 by 10 patch. Inside the central 760 by 410 area, false positive pixel counts summed across cases fell from 350377 before alignment to zero after correction. All 1200 injected pixels were flagged. No real-world damage labels were evaluated. Also tested invalid deposit, acceptance recalculation, mobile viewport, synthetic uploads, PDF rendering and reset. Earlier evidence PDF describes v1 only.

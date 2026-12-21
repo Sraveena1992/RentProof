@@ -27,4 +27,39 @@ with sync_playwright() as p:
  assert not t.locator('#paper img').count()
  assert not errors,errors
  print('mobile layout, change, identity, report, PDF, reset passed')
+ assert t.inner_text('#net')=='₹47,500'
+ t.click('#auto')
+ print(t.inner_text('#diag'),t.inner_text('#result'))
+ t.locator('#ledger select').first.select_option(label='Accept')
+ assert t.inner_text('#best')=='₹50,700'
+ t.fill('#deposit','-10')
+ assert t.inner_text('#net')=='—'
+ t.fill('#deposit','60000')
+ data=t.evaluate("""()=>{
+ let records=[]
+ for(let i=0;i<24;i++){
+ let a=scene(false),b=surface(),g=b.getContext('2d'),x=i%9-4,y=i%7-3,L=i%4*10
+ g.drawImage(a,x,y)
+ let v=g.getImageData(0,0,W,H)
+ for(let j=0;j<v.data.length;j+=4)for(let k=0;k<3;k++)v.data[j+k]+=L
+ g.putImageData(v,0,0)
+ if(i%2){g.fillStyle='black';g.fillRect(560+x,80+y,10,10)}
+ let [u,w,m]=align(a,b)
+ let A=a.getContext('2d').getImageData(0,0,W,H).data,B=g.getImageData(0,0,W,H).data
+ let before=0,after=0,tp=0
+ for(let r=20;r<430;r++)for(let col=20;col<780;col++){
+ let p=4*(r*W+col),q=p-4*(u+w*W)
+ let diff=(j,o)=>[0,1,2].some(k=>Math.abs(A[p+k]-B[j+k]+o)>42)
+ let mark=i%2&&r>=80&&r<90&&col>=560&&col<570
+ if(!mark&&diff(p,0))before++
+ if(diff(q,m)){if(mark)tp++;else after++}
+ }
+ records.push([x,y,L,i%2,u,w,before,after,tp])
+ }
+ return records
+ }""")
+ print('correct shifts',sum(x==-u and y==-w for x,y,l,k,u,w,*_ in data),'totals',list(map(sum,zip(*data)))[-3:])
+ assert all(x==-u and y==-w for x,y,l,k,u,w,*_ in data)
+ assert sum(row[-1] for row in data)==1200
+ assert sum(row[-2] for row in data)==0
  b.close()
