@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RentProof • Inspection</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ed;color:#163a37;font:15px system-ui}main{max-width:850px;margin:auto;padding:20px}header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}b{font-size:22px;letter-spacing:-1px}small{letter-spacing:2px;font-weight:700}h1{font:normal clamp(28px,5vw,44px) Georgia;margin:24px 0 6px}p{line-height:1.5;margin:8px 0 14px}button,input,textarea{font:inherit;border:1px solid #bdccc3;padding:10px;border-radius:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#117364}.primary{background:#105448;color:white}section{background:white;padding:14px;border-radius:18px;margin:15px 0}canvas{display:block;width:100%;border-radius:10px;touch-action:pan-y}label{display:block;flex:1;min-width:130px;font-weight:600}input,textarea{width:100%;margin:5px 0;accent-color:#117364}input[type=file]{font-size:12px}input[type=range]{padding:0}#status{color:#8c381c}#paper{display:none}img{width:100%}@media print{main{display:none}#paper{display:block;padding:16px}img{width:47%;margin:1%}pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+</style></head><body><main><header><b>⌂ RentProof</b><small>ROOM INSPECTION</small><button id="demo">Reset demo</button></header>
+<h1>What changed in this room?</h1><p id="info"></p>
+<section><canvas width="800" height="450" id="view" aria-label="Room comparison"></canvas>
+<div class="row"><strong>Move-in</strong><input aria-label="Move-in fraction" style="flex:1" type="range" id="split"><strong>Move-out</strong></div>
+<div class="row"><button id="show" class="primary">Highlight changes</button><button id="swipe">Compare</button><span id="result" role="status"></span></div></section>
+<div class="row"><label>1 · Move-in photo<input id="first" type="file" accept="image/*"></label><label>2 · Move-out photo<input id="last" type="file" accept="image/*"></label></div>
+<p id="status" role="alert"></p>
+<details><summary>Align move-out photo</summary><p>Match the camera angle first. Both images are cropped to 16:9. Adjust the second image to line up the wall edges.</p><label>Horizontal<input type="range" min="-100" max="100" value="0" id="dx"></label><label>Vertical<input type="range" min="-80" max="80" value="0" id="dy"></label><label>Zoom<input type="range" min="100" max="150" value="100" id="zoom"></label></details>
+<section><label>Room<input id="room" maxlength="80"></label><label>Inspection notes<textarea rows="3" id="notes" placeholder="Record dates, existing marks and anything to check in person."></textarea></label>
+<p>Orange marks show pixel changes. Lighting, camera position and furniture can trigger them. Inspect the originals before drawing conclusions.</p>
+<div class="row"><button class="primary" id="print">Print / Save PDF</button><button id="save">Save app HTML</button></div></section>
+<p>Session only · No photo uploads to a server. Keep original photos separately. Reset or reload clears this inspection.</p></main>
+<div id="paper"><h2>RentProof · Inspection record</h2><pre id="report"></pre><strong>Move-in (left) / Move-out (right)</strong><div id="pair"></div><strong>Highlighted pixel differences</strong><div id="diff"></div><p>Aligned crops only. Differences may reflect lighting or viewpoint. This report does not establish damage, responsibility or capture dates.</p></div>
+<script>
+const $=id=>document.getElementById(id),original='<!doctype html>'+document.documentElement.outerHTML.replace(/<\/script>[\s\S]*$/,'')+'</scr'+'ipt></body></html>';
+const W=800,H=450,c=$('view'),ctx=c.getContext('2d');
+function surface(){let el=document.createElement('canvas');el.width=W;el.height=H;return el}
+function scene(after){
+ let s=surface(),g=s.getContext('2d');
+ function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+ box(0,0,W,H,'#e5d9c6');box(0,340,W,110,'#ac7957');box(0,326,W,14,'#faf3e5');
+ for(let i=0;i<6;i++)box(0,350+i*20,W,2,'#96674b');
+ box(55,30,185,245,'#fafafa');box(65,40,165,225,'#9ac7ca');box(144,40,7,225,'white');box(65,148,165,6,'white');
+ box(345,40,140,125,'#593a2b');box(351,46,128,113,'#fff5dc');g.fillStyle='#d07643';g.beginPath();g.arc(415,102,38,0,7);g.fill();
+ box(199,375,448,49,'#f7ddad');box(225,211,370,141,'#345f54');box(211,288,398,83,'#234c46');
+ for(let i=0;i<2;i++){box(241+i*171,226,165,74,'#59897a');box(245+i*313,371,14,23,'#442f28')}
+ box(658,300,74,70,'#b15935');for(let i=-3;i<=3;i++){g.fillStyle=i%2?'#537954':'#244f45';g.beginPath();g.ellipse(695+i*13,251,12,58,i*.22,0,7);g.fill()}
+ if(after){g.strokeStyle='#694837';g.lineWidth=6;g.beginPath();g.moveTo(619,65);g.lineTo(590,105);g.lineTo(607,116);g.lineTo(575,162);g.stroke()}
+ return s
+}
+function changed(a,b,i){return Math.max(...[0,1,2].map(k=>Math.abs(a[i+k]-b[i+k])))>42}
+let pics=[],heat=false,mode=true,tickets=[0,0],layers=[];
+function refresh(){
+ layers=pics.map((im,k)=>{if(!im)return null;let s=surface(),g=s.getContext('2d'),z=Math.max(W/im.width,H/im.height)*(k?$('zoom').value/100:1),w=im.width*z,h=im.height*z;
+ g.drawImage(im,(W-w)/2+(k?+$('dx').value:0),(H-h)/2+(k?+$('dy').value:0),w,h);return s});
+ $('info').textContent=mode?'Demo · Drag the divider across the wall to the right of the artwork.':'Local photos · Select both views of the same room.';
+ draw()
+}
+function draw(){
+ let [a,b]=layers,x=W*$('split').value/100;ctx.clearRect(0,0,W,H);$('result').textContent='';
+ if(!a||!b){if(a||b)ctx.drawImage(a||b,0,0);$('result').textContent='Select both photos';return}
+ ctx.drawImage(b,0,0);
+ if(!heat){ctx.drawImage(a,0,0);ctx.clearRect(x,0,W-x,H);ctx.save();ctx.beginPath();ctx.rect(x,0,W-x,H);ctx.clip();ctx.drawImage(b,0,0);ctx.restore();ctx.fillStyle='white';ctx.fillRect(x-2,0,4,H);return}
+ let u=a.getContext('2d').getImageData(0,0,W,H).data,v=ctx.getImageData(0,0,W,H),n=0,total=0;
+ for(let i=0;i<u.length;i+=4){if(!v.data[i+3])continue;total++;if(changed(u,v.data,i)){v.data.set([255,89,0],i);n++}}
+ ctx.putImageData(v,0,0);$('result').textContent=n+' of '+total+' overlapping pixels flagged'
+}
+function reset(d){$('pair').replaceChildren();$('diff').replaceChildren();$('report').textContent='';mode=d;pics=d?[scene(false),scene(true)]:[null,null];tickets=tickets.map(x=>x+1);heat=false;$('room').value=d?'Living room':'';$('notes').value='';$('status').textContent='';$('split').value=50;$('dx').value=$('dy').value=0;$('zoom').value=100;refresh()}
+$('demo').onclick=()=>{if(confirm('Clear photos and notes?')){ $('first').value=$('last').value='';reset(true)}};
+['first','last'].forEach((id,k)=>$(id).onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;if(mode){let room=$('room').value,notes=$('notes').value;reset(false);$('room').value=room;$('notes').value=notes};let ticket=++tickets[k];pics[k]=null;refresh();$('status').textContent='';
+ let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();if(ticket===tickets[k]){pics[k]=im;refresh()}}catch{if(ticket===tickets[k])$('status').textContent='Cannot read image. Try a JPG or PNG.'}finally{URL.revokeObjectURL(url)}
+});
+for(let id of ['dx','dy','zoom'])$(id).oninput=refresh;
+$('split').oninput=$('swipe').onclick=()=>{heat=false;draw()};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)};
+function move(e){heat=false;$('split').value=100*(e.clientX-c.getBoundingClientRect().left)/c.clientWidth;draw()}
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e)};
+$('show').onclick=()=>{heat=true;draw()};
+$('print').onclick=async()=>{
+ if(!layers.every(Boolean)){$('status').textContent='Select both photos before printing.';return}heat=true;draw();
+ $('report').textContent=[mode?'SYNTHETIC DEMO':'User-selected photos',new Date().toISOString(),$('room').value,$('notes').value,$('result').textContent].join('\n');
+ let images=[...layers,c].map(s=>{let i=new Image();i.src=s.toDataURL();return i});
+ $('pair').replaceChildren(images[0],images[1]);$('diff').replaceChildren(images[2]);await Promise.all(images.map(i=>i.decode()));window.print()
+};
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([original],{type:'text/html'}));a.download='RentProof.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+reset(true)
+</script></body></html>
