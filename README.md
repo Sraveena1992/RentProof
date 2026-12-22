@@ -4,7 +4,7 @@
 A renter facing an ₹8,500 wall repair deduction can compare the wall with the move-in photo, ask for an invoice, and show both refund scenarios in one report. Landlords can use the same record to explain charges. Neither the comparison nor the lease filter decides responsibility.
 
 ## Run it
-Download RentProof.html and open it in a current Chrome browser. No server or account. Try Auto-align & check, switch to Compare, change the first charge to Accept and observe the revised balance. Use Print / Save PDF to review the record.
+Download Source code (zip), extract it and open index.html in a current Chrome browser. No server or account. Try Auto-align & check, switch to Compare, change the first charge to Accept and observe the revised balance. Use Print / Save PDF to review the record.
 
 ## Coming back months later
 Start a move-in, select a photo, supply the room and date and download a private JSON record. Repeat per room. The record contains a JPEG crop, room, date and notes. Save full originals separately. Restore a record at checkout and select a matching move-out view. Keep working within the same personal case for additional rooms. This is a per-room move-in archive only. Export the final PDF before leaving. The SHA-256 checksum detects changed content when the checksum stays fixed. Anyone with the file can regenerate it, so it cannot authenticate a photo.
