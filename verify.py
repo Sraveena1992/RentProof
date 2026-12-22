@@ -82,4 +82,22 @@ with sync_playwright() as p:
  assert not t.locator('#paper img').count() and not t.locator('#saved button').count()
  assert not errors,errors
  print('two room report, lease excerpts and clearing passed')
+ t.route('https://rentproof.test/',lambda route:route.fulfill(content_type='text/html',body=Path('index.html').read_text()))
+ t.goto('https://rentproof.test/')
+ t.click('#start')
+ t.set_input_files('#first',dict(name='fixture.png',mimeType='image/png',buffer=img))
+ t.wait_for_function('!!pics[0]')
+ t.fill('#room','Study');t.fill('#arrive','2026-01-10')
+ with t.expect_download() as dl:t.click('#archive')
+ record=dl.value.path().read_bytes()
+ t.reload()
+ def restore(data):
+  t.set_input_files('#restore',dict(name='study.json',mimeType='application/json',buffer=data))
+ restore(record.replace(b'Study',b'Other'))
+ t.wait_for_selector('#receipt:text("Record rejected")')
+ restore(record)
+ t.wait_for_selector('#receipt:text("Checksum matched")')
+ assert t.input_value('#room')=='Study' and t.input_value('#arrive')=='2026-01-10'
+ assert not errors,errors
+ print('tamper check, export and restore after reload passed')
  b.close()

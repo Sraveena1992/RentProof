@@ -4,7 +4,9 @@
 </style><style>
 body{background:#f4f5f9;color:#18243d;font:14px system-ui}main{max-width:1000px}header b{font-size:24px}header b:before{content:'◩';color:#5546ce;margin-right:8px}button.primary{background:#5042cc}button:hover{border-color:#6255db;background:#eceaff;color:#312a95}section{box-shadow:0 3px 12px #1a265508;padding:18px}h1{font:600 clamp(24px,4vw,34px) system-ui;letter-spacing:-1px}.hero{background:linear-gradient(112deg,#142140,#332777);color:white;padding:22px}.metrics{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}.metrics div{color:#d4d9fe}.metrics b{display:block;color:white;font-size:26px}.bar{display:flex;height:9px;background:#83e3cc;border-radius:12px;overflow:hidden;margin:18px 0 10px}.bar i{background:#ffb66d}.bar em{background:#ae9cfb}.line{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:6px;align-items:center;margin:8px 0}select{padding:10px;border:1px solid #dfdfeb;border-radius:8px;background:#f3f1ff;color:#4839a8;min-width:0;font:inherit}input{min-width:0}small{letter-spacing:1px}#result{color:#4a38a8;font-weight:bold}#letter{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5fa;padding:16px;border-radius:10px}#focus{max-width:100%}#audit{color:#c8c5ff}button{font-size:13px}h2{font-size:18px;margin:0 0 10px}#status{overflow-wrap:anywhere}@media(max-width:560px){main{padding:8px}.line{grid-template-columns:2fr 1fr}.metrics b{font-size:21px}section{padding:12px}.metrics{gap:10px}header small{display:none}}@media print{#paper{font-size:12px}#paper img{max-height:200px;object-fit:contain}}
 </style></head><body><main><header><b>RentProof</b><small>PRIVATE • ON DEVICE</small><button id="start">New case</button><button id="demo">Reset demo</button></header>
-<h1>Deposit review</h1>
+<h1>Get your deposit accounted for.</h1>
+<p>Record each room at move-in. At checkout, compare photos and ask for receipts on disputed charges.</p>
+<div class="row"><button class="primary" onclick="$('start').click();if(!sample)$('capture').scrollIntoView()">Start a move-in</button><button onclick="$('capture').scrollIntoView()">Restore a room</button><button onclick="$('ledger').scrollIntoView()">Review deductions ↓</button></div>
 <details><summary>Property, participants &amp; lease review</summary>
 <section><label>Property reference<input id="ref" maxlength="100"></label>
 <div class="row"><label>Tenant<input id="tenant"></label><label>Owner / agent<input id="owner"></label></div>
@@ -16,6 +18,9 @@ body{background:#f4f5f9;color:#18243d;font:14px system-ui}main{max-width:1000px}
 <section><h2>02 &nbsp; Inspect the evidence</h2><p id="info"></p><div class="row"><label>Link photo pair to <select id="focus"></select></label><button id="auto" class="primary">Auto-align &amp; check</button></div><p id="diag" role="status"></p></section><section><canvas width="800" height="450" id="view" aria-label="Room comparison"></canvas>
 <div class="row"><strong>Move-in</strong><input aria-label="Move-in fraction" style="flex:1" type="range" id="split"><strong>Move-out</strong></div>
 <div class="row"><button id="show" class="primary">Highlight changes</button><button id="swipe">Compare</button><span id="result" role="status"></span></div></section>
+<section id="capture"><h2>Room archive</h2><p>Choose a move-in photo, enter the room and date below, then download one private file per room. Keep the original too. Restore the file here when you move out.</p>
+<div class="row"><button id="archive" class="primary">Download move-in record</button><label>Restore record<input id="restore" type="file" accept=".json,application/json"></label></div>
+<p id="receipt" role="status"></p><small>Unencrypted · Includes a cropped photo, room, dates and notes. A checksum detects changes but cannot establish authorship or capture time.</small></section>
 <div class="row"><label>1 · Move-in photo<input id="first" type="file" accept="image/*"></label><label>2 · Move-out photo<input id="last" type="file" accept="image/*"></label></div>
 <p id="status" role="alert"></p>
 <details><summary>Align move-out photo</summary><p>Match the camera angle first. Both images are cropped to 16:9. Adjust the second image to line up the wall edges.</p><label>Horizontal<input type="range" min="-100" max="100" value="0" id="dx"></label><label>Vertical<input type="range" min="-80" max="80" value="0" id="dy"></label><label>Zoom<input type="range" min="100" max="150" value="100" id="zoom"></label></details>
@@ -60,10 +65,10 @@ function draw(){
  for(let i=0;i<u.length;i+=4){if(!v.data[i+3])continue;total++;if(changed(u,v.data,i)){v.data.set([255,89,0],i);n++}}
  ctx.putImageData(v,0,0);$('result').textContent=n+' of '+total+' overlapping pixels flagged'
 }
-function reset(d){$('paper').querySelectorAll('article').forEach(x=>x.remove());$('report').textContent='';offset=0;$('diag').textContent="";mode=d;pics=d?[scene(false),scene(true)]:[null,null];tickets=tickets.map(x=>x+1);heat=false;$('room').value=d?'Living room':'';$('notes').value='';$('status').textContent='';$('split').value=50;$('dx').value=$('dy').value=0;$('zoom').value=100;refresh()}
+function reset(d){$('receipt').textContent='';$('restore').value='';$('paper').querySelectorAll('article').forEach(x=>x.remove());$('report').textContent='';offset=0;$('diag').textContent="";mode=d;pics=d?[scene(false),scene(true)]:[null,null];tickets=tickets.map(x=>x+1);heat=false;$('room').value=d?'Living room':'';$('notes').value='';$('status').textContent='';$('split').value=50;$('dx').value=$('dy').value=0;$('zoom').value=100;refresh()}
 $('demo').onclick=()=>{if(confirm('Clear the entire case including saved rooms?')){ $('first').value=$('last').value='';reset(true);init(true)}};
 ['first','last'].forEach((id,k)=>$(id).onchange=async e=>{
- let f=e.target.files[0];if(!f)return;$('dx').value=$('dy').value=0;$('zoom').value=100;offset=0;$('diag').textContent="";if(mode){let room=$('room').value,notes=$('notes').value;reset(false);$('room').value=room;$('notes').value=notes};let ticket=++tickets[k];pics[k]=null;refresh();$('status').textContent='';
+ let f=e.target.files[0];if(!f)return;if(!k)$('receipt').textContent='';$('dx').value=$('dy').value=0;$('zoom').value=100;offset=0;$('diag').textContent="";if(mode){let room=$('room').value,notes=$('notes').value;reset(false);$('room').value=room;$('notes').value=notes};let ticket=++tickets[k];pics[k]=null;refresh();$('status').textContent='';
  let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();if(ticket===tickets[k]){pics[k]=im;refresh()}}catch{if(ticket===tickets[k])$('status').textContent='Cannot read image. Try a JPG or PNG.'}finally{URL.revokeObjectURL(url)}
 });
 for(let id of ['dx','dy','zoom'])$(id).oninput=()=>{offset=0;$('diag').textContent="";refresh()};
@@ -74,6 +79,48 @@ c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e)};
 $('show').onclick=()=>{heat=true;draw()};
 
 let records=[]
+function downloadText(name,txt){
+ if(window.RentNative){RentNative.save(name,txt);return}
+ let a=document.createElement('a')
+ a.download=name;a.href=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function digest(payload){
+ let data=new TextEncoder().encode(payload)
+ return [...new Uint8Array(await crypto.subtle.digest('SHA-256',data))].map(x=>x.toString(16).padStart(2,'0')).join('')
+}
+$('archive').onclick=async()=>{
+ try{
+ if(mode||!layers[0]||!$('room').value.trim()||!$('arrive').value)throw Error('Select a real move-in photo, room and move-in date first.')
+ let payload=JSON.stringify({v:1,room:$('room').value,day:$('arrive').value,notes:$('notes').value,photo:layers[0].toDataURL('image/jpeg',.94)})
+ let checksum=await digest(payload)
+ downloadText('RentProof-'+checksum.slice(0,12)+'.json',JSON.stringify({payload,checksum}))
+ $('receipt').textContent='Record prepared · '+checksum.slice(0,12)+' · Keep the downloaded file private.'
+ }catch(e){$('receipt').textContent=e.message}
+}
+$('restore').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;e.target.value=''
+ try{
+ if(file.size>3000000)throw Error()
+ let {payload,checksum}=JSON.parse(await file.text())
+ if(typeof payload!=='string'||await digest(payload)!==checksum)throw Error()
+ let d=JSON.parse(payload)
+ if(d.v!==1||typeof d.room!=='string'||typeof d.notes!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d.day)||!/^data:image\/jpeg;base64,/.test(d.photo))throw Error()
+ let im=new Image();im.src=d.photo;await im.decode()
+ if(im.width!==800||im.height!==450)throw Error()
+ if(!mode&&(pics.some(Boolean)||$('notes').value)&&!confirm('Replace the current unsaved photo pair and notes?'))return
+ if(sample){if(!confirm('Clear demo ledger and start a personal case?'))return;init(false)}
+ reset(false);$('first').value=$('last').value='';pics[0]=im
+ $('room').value=d.room;$('arrive').value=d.day;$('leave').value='';$('notes').value=d.notes
+ $('receipt').textContent='Checksum matched · '+checksum.slice(0,12)+' · Select move-out photo.'
+ refresh()
+ }catch{$('receipt').textContent='Record rejected. Check file format and checksum.'}
+}
+if(window.RentNative){
+ $('save').hidden=true
+ window.print=()=>RentNative.printReport()
+}
+
 function excerpts(){
  let lines=$('lease').value.split(/[.\n]+/).map(x=>x.trim()).filter(x=>/refund|deposit|deduct|wear|repair|paint|clean|notice|penalt|damage/i.test(x))
  $('hits').replaceChildren(...lines.map(x=>{let p=document.createElement('p');p.textContent=x;return p}))
@@ -161,7 +208,7 @@ function init(d){
 }
 $('add').onclick=()=>add();$('deposit').oninput=calc
 $('start').onclick=()=>{if(confirm('Clear all charges, photos and notes?')){ $('first').value=$('last').value='';reset(false);init(false)}}
-$('txt').onclick=()=>{if(!calc())return;let a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent((sample?'DEMO\n':'')+$('letter').textContent);a.download='Response.txt';a.click()}
+$('txt').onclick=()=>{if(calc())downloadText('Response.txt',(sample?'DEMO\n':'')+$('letter').textContent)}
 function align(a,b){
  let data=s=>s.getContext('2d').getImageData(0,0,W,H).data,A=data(a),B=data(b)
  let best=Infinity,out=[0,0,0]
