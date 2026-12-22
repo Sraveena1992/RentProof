@@ -14,7 +14,11 @@ body{background:#f4f5f9;color:#18243d;font:14px system-ui}main{max-width:1000px}
 <small>English keyword matches · verify against your agreement</small><div id="hits"></div>
 </section></details>
 <section class="hero"><small id="badge"></small><div class="bar"><i id="orange"></i><em id="purple"></em></div><div class="metrics"><div>Deposit<b id="total"></b></div><div>After all charges<b id="net"></b></div><div style="color:#ffb66d">Challenged<b id="risk"></b></div><div>After accepted only<b id="best"></b></div></div><p id="audit"></p></section>
-<section><div class="row"><h2>01 &nbsp; Check each deduction</h2><button id="add">＋ Add charge</button></div><label>Original deposit · INR<input type="number" min="0" step="1" id="deposit"></label><div id="ledger"></div><p>Choose your position on each charge. A negative balance means charges exceed the deposit. Outcomes are scenarios, not guaranteed refunds.</p><details><summary>Preview response to landlord</summary><div id="letter"></div><button id="txt">Download response</button></details></section>
+<section><div class="row"><h2>01 &nbsp; Check each deduction</h2><button id="add">＋ Add charge</button></div><label>Original deposit · INR<input type="number" min="0" step="1" id="deposit"></label><div id="ledger"></div>
+<div style="border-left:4px solid #e89e51;background:#fff6e9;padding:14px;border-radius:8px">
+<label>Refund offered · INR (optional)<input type="number" min="0" id="offer" placeholder="Enter the owner's quoted amount"></label>
+<strong id="reconcile" aria-live="polite"></strong>
+<div id="repeats"></div></div><p>Choose your position on each charge. A negative balance means charges exceed the deposit. Outcomes are scenarios, not guaranteed refunds.</p><details><summary>Preview response to landlord</summary><div id="letter"></div><button id="txt">Download response</button></details></section>
 <section><h2>02 &nbsp; Inspect the evidence</h2><p id="info"></p><div class="row"><label>Link photo pair to <select id="focus"></select></label><button id="auto" class="primary">Auto-align &amp; check</button></div><p id="diag" role="status"></p></section><section><canvas width="800" height="450" id="view" aria-label="Room comparison"></canvas>
 <div class="row"><strong>Move-in</strong><input aria-label="Move-in fraction" style="flex:1" type="range" id="split"><strong>Move-out</strong></div>
 <div class="row"><button id="show" class="primary">Highlight changes</button><button id="swipe">Compare</button><span id="result" role="status"></span></div></section>
@@ -176,6 +180,7 @@ $('print').onclick=async()=>{
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([original],{type:'text/html'}));a.download='RentProof.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 let rows=[],sample=true,offset=0
 const money=x=>'₹'+x.toLocaleString('en-IN'),states=['Request receipt','Challenge','Accept']
+$('offer').oninput=calc
 function calc(){
  let d=+$('deposit').value,amounts=[d,...rows.map(r=>+r[1].value)]
  let ok=[$('deposit'),...rows.map(r=>r[1])].every(x=>x.value!==''&&Number.isSafeInteger(+x.value)&&+x.value>=0&&+x.value<=1e9)
@@ -184,10 +189,28 @@ function calc(){
  $('orange').style.width=(ok?100*z/Math.max(d,all,1):0)+'%'
  $('purple').style.width=(ok?100*q/Math.max(d,all,1):0)+'%'
  $('audit').textContent=ok?money(q)+' awaiting receipts  ·  '+money(a)+' accepted  ·  '+money(all)+' total deductions':'Enter whole rupees from 0 to 1,000,000,000.'
+ let offer=$('offer'), quoted=offer.value!==''
+ if(offer.validity.badInput||(quoted&&(!Number.isSafeInteger(+offer.value)||+offer.value<0||+offer.value>1e9)))ok=false
+ let gap=d-all-Number(offer.value)
+ let message=!ok?'Check amounts. Use whole rupees from 0 to 1,000,000,000.':
+  !quoted?'Enter an offer to check it against the listed deductions.':
+  !gap?'The offer matches the listed charges.':
+  money(Math.abs(gap))+(gap>0?' below':' above')+' the itemised balance. Please explain the difference.'
+ $('reconcile').textContent=message
+ let names=new Map(),alerts=[]
+ rows.forEach(([n,v],i)=>{
+  let label=n.value.toLowerCase().trim().replace(/\s+/g,' ')
+  if(!label||!+v.value)return
+  let key=JSON.stringify([label,+v.value])
+  if(names.has(key))alerts.push('Check lines '+names.get(key)+' and '+(i+1)+' for a possible duplicate. Both are included.')
+  else names.set(key,i+1)
+ })
+ $('repeats').textContent=ok?alerts.join(' '):''
  let selected=$('focus').selectedIndex
  $('focus').replaceChildren(...rows.map(([name],i)=>new Option((i+1)+'. '+(name.value||'Unnamed charge'),i)))
  $('focus').selectedIndex=Math.max(0,Math.min(selected,rows.length-1))
  $('letter').textContent=ok?['Hello, please review the proposed deductions from my '+money(d)+' deposit.',...rows.map(([name,v,k])=>['Please provide an itemised receipt for ','I dispute this charge and request a review of ','I accept '][k.selectedIndex]+(name.value||'Unnamed charge')+' ('+money(+v.value)+').'),'Balance after all proposed charges is '+money(d-all)+'. Please send a reconciled statement and confirm the refund date.'].join('\n'):'Correct amounts first.'
+ if(ok)$('letter').textContent+=[...(quoted?['Refund offered: '+money(+offer.value)+'. '+message]:[]),...alerts].map(x=>'\n'+x).join('')
  return ok
 }
 function add(name='',value=0,k=0){
@@ -197,6 +220,7 @@ function add(name='',value=0,k=0){
  rows.push([n,v,s]);b.onclick=()=>{rows=rows.filter(r=>r[0]!==n);line.remove();calc()};line.oninput=calc;$('ledger').append(line);calc()
 }
 function init(d){
+ $('offer').value=d?45000:''
  records=[]; listRooms()
  for(let id of ['tenant','owner','ref','lease','arrive','leave'])$(id).value=''
  $('hits').replaceChildren();$('notice').textContent=''

@@ -1,13 +1,26 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import os
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None,args=['--no-sandbox'])
+ b=p.chromium.launch(executable_path=os.getenv('CHROME_BIN') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None),args=['--no-sandbox'])
  t=b.new_page(viewport={'width':390,'height':850})
  errors=[]
  t.set_default_timeout(4000)
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.set_content(Path('index.html').read_text())
  assert t.evaluate('document.documentElement.scrollWidth<=390')
+ t.context.set_offline(True)
+ assert '₹2,500 below' in t.inner_text('#reconcile')
+ t.fill('#offer','47500')
+ assert 'matches' in t.inner_text('#reconcile')
+ t.fill('#offer','48000')
+ assert '₹500 above' in t.inner_text('#reconcile')
+ t.click('#add')
+ t.locator('#ledger .line input').nth(6).fill(' DEEP   cleaning ')
+ t.locator('#ledger .line input').nth(7).fill('3200')
+ assert 'lines 2 and 4' in t.inner_text('#repeats')
+ t.locator('#ledger button').last.click()
+ assert t.inner_text('#repeats')==''
  t.click('#show')
  print(t.inner_text('#result'))
  assert int(t.inner_text('#result').split()[0])>0
@@ -82,6 +95,7 @@ with sync_playwright() as p:
  assert not t.locator('#paper img').count() and not t.locator('#saved button').count()
  assert not errors,errors
  print('two room report, lease excerpts and clearing passed')
+ t.context.set_offline(False)
  t.route('https://rentproof.test/',lambda route:route.fulfill(content_type='text/html',body=Path('index.html').read_text()))
  t.goto('https://rentproof.test/')
  t.click('#start')
