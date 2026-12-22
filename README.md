@@ -1,10 +1,17 @@
-# RentProof
-Open index.html in a modern desktop browser. No installation or account required. Try Highlight changes, then Compare. Pick two photos in chronological order. Match framing, use alignment controls and inspect the orange overlay. Record dates and observations in notes. Print to PDF before closing. Repeat per room. Keep the full originals separately.
+# RentProof · Rental deposit review
+[Download the release](https://github.com/Sraveena1992/RentProof/releases/latest) · [Privacy](PRIVACY.md) · [Android build](android/README.md)
 
-The app crops to 800 × 450 and flags overlapping pixels when any RGB channel differs by more than 42. This heuristic can miss fine marks and flag shadows or moved objects. Inspect the actual room. Reports contain photos and notes, so share carefully. Use Reset demo to clear your current pair. The HTML download saves only the application.
+A renter facing an ₹8,500 wall repair deduction can compare the wall with the move-in photo, ask for an invoice, and show both refund scenarios in one report. Landlords can use the same record to explain charges. Neither the comparison nor the lease filter decides responsibility.
 
+## Run it
+Download RentProof.html and open it in a current Chrome browser. No server or account. Try Auto-align & check, switch to Compare, change the first charge to Accept and observe the revised balance. Use Print / Save PDF to review the record.
+
+## Coming back months later
+Start a move-in, select a photo, supply the room and date and download a private JSON record. Repeat per room. The record contains a JPEG crop, room, date and notes. Save full originals separately. Restore a record at checkout and select a matching move-out view. Keep working within the same personal case for additional rooms. This is a per-room move-in archive only. Export the final PDF before leaving. The SHA-256 checksum detects changed content when the checksum stays fixed. Anyone with the file can regenerate it, so it cannot authenticate a photo.
+
+## Validation
 ## Development
-Python 3 with pip install playwright and playwright install chromium, then python verify.py. Linux system Chromium is preferred if installed. The test loads HTML in memory and uses synthetic images only. To restore history run git clone history.bundle rentproof from the extracted package root.
+Python 3 with pip install playwright and playwright install chromium, then python verify.py. Linux system Chromium is preferred if installed. The test loads HTML in memory and uses synthetic images only.
 
 ## Version 2 • Deposit review
 Start with New case to remove sample charges. Enter whole INR, then review each deduction. Choose a charge to reference in the single photo pair and print one report per pair. The text response uses all current decisions. It is never sent automatically. No legal conclusions or guaranteed recoveries. Download before changing cases.
@@ -17,4 +24,3 @@ The initial fixed grid recovered 18 of 24 synthetic translations. Staggered samp
 ## V3 • Multi-room handover
 Use New case for each property. Add the parties, deposit and deductions. Paste relevant English lease text for a keyword shortlist, then check the original wording. Exact matches can miss context and decimals may split excerpts. Use the photo chooser to capture or select two matching views. Compare fixed corners before accepting alignment. Choose the charge, dates and room, then Save room & add next. Each saved room preserves the current charge label. Confirm saved references if you rename charges. Print / Save PDF includes saved rooms and the current complete pair. Export before closing or switching properties. Saved rooms are held in memory only. Printed reports may contain private details. There is no backend or account.
 
-The V3 archive contains RentProof-v3.bundle. Run git clone RentProof-v3.bundle rentproof to restore the history. The standalone app is RentProof/index.html.

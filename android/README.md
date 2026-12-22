@@ -1,0 +1,4 @@
+# Android
+From repository root, set TOOLS to the Android SDK build-tools 35.0.0 directory, PLATFORM to platforms/android-35, and BUNDLETOOL to the absolute path to Google's bundletool-all-1.18.2.jar. Use JDK 21, zip and unzip on Linux. Run bash android/build.sh. The output is an unsigned bundle for com.sraveena.rentproof, minimum API 26, target 35. Confirm Play target requirements and package availability in Console. Sign with your own Play upload key using jarsigner before upload. Never commit or share keys. The separate preview APK uses a temporary test key. Export records before uninstalling it to switch signatures.
+
+Device checks before release: select photos via Documents, export a room JSON, restore it after process restart, compare, generate a PDF through Android Print and verify every page. No physical device validation is claimed.

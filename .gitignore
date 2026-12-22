@@ -1,0 +1,10 @@
+*.jks
+*.p12
+*.keystore
+*.apk
+*.aab
+*.apks
+*.bundle
+*.pdf
+*.json
+.env*
