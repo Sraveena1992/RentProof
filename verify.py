@@ -62,4 +62,24 @@ with sync_playwright() as p:
  assert all(x==-u and y==-w for x,y,l,k,u,w,*_ in data)
  assert sum(row[-1] for row in data)==1200
  assert sum(row[-2] for row in data)==0
+ t.click('#start')
+ t.evaluate("document.getElementById('lease').closest('details').open=true")
+ t.fill('#lease','Paint costs require a receipt. Pets allowed.')
+ assert t.locator('#hits p').count()==1
+ for room in ['Hall','Kitchen']:
+  for field in ['first','last']:
+   t.set_input_files('#'+field,dict(name='test.png',mimeType='image/png',buffer=img))
+  t.wait_for_function('pics.every(Boolean)')
+  t.fill('#room',room)
+  t.click('#keep')
+ t.evaluate('window.printed=false')
+ t.click('#print')
+ t.wait_for_function('window.printed')
+ assert t.locator('#paper img').count()==6
+ assert 'Kitchen' in t.inner_text('#paper')
+ assert 'Pets allowed' not in t.inner_text('#paper')
+ t.click('#start')
+ assert not t.locator('#paper img').count() and not t.locator('#saved button').count()
+ assert not errors,errors
+ print('two room report, lease excerpts and clearing passed')
  b.close()

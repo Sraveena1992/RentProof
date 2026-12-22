@@ -13,3 +13,8 @@ Auto-align searches integer translations within ±16 pixels on each axis, with a
 
 ## Validation log
 The initial fixed grid recovered 18 of 24 synthetic translations. Staggered sampling recovered 24 of 24 on the same development set. These are regression checks, not independent accuracy estimates. verify.py constructs a single synthetic scene with 24 offsets and brightness variants, half with a black 10 by 10 patch. Inside the central 760 by 410 area, false positive pixel counts summed across cases fell from 350377 before alignment to zero after correction. All 1200 injected pixels were flagged. No real-world damage labels were evaluated. Also tested invalid deposit, acceptance recalculation, mobile viewport, synthetic uploads, PDF rendering and reset. Earlier evidence PDF describes v1 only.
+
+## V3 • Multi-room handover
+Use New case for each property. Add the parties, deposit and deductions. Paste relevant English lease text for a keyword shortlist, then check the original wording. Exact matches can miss context and decimals may split excerpts. Use the photo chooser to capture or select two matching views. Compare fixed corners before accepting alignment. Choose the charge, dates and room, then Save room & add next. Each saved room preserves the current charge label. Confirm saved references if you rename charges. Print / Save PDF includes saved rooms and the current complete pair. Export before closing or switching properties. Saved rooms are held in memory only. Printed reports may contain private details. There is no backend or account.
+
+The V3 archive contains RentProof-v3.bundle. Run git clone RentProof-v3.bundle rentproof to restore the history. The standalone app is RentProof/index.html.

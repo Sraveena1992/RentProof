@@ -5,6 +5,12 @@
 body{background:#f4f5f9;color:#18243d;font:14px system-ui}main{max-width:1000px}header b{font-size:24px}header b:before{content:'◩';color:#5546ce;margin-right:8px}button.primary{background:#5042cc}button:hover{border-color:#6255db;background:#eceaff;color:#312a95}section{box-shadow:0 3px 12px #1a265508;padding:18px}h1{font:600 clamp(24px,4vw,34px) system-ui;letter-spacing:-1px}.hero{background:linear-gradient(112deg,#142140,#332777);color:white;padding:22px}.metrics{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}.metrics div{color:#d4d9fe}.metrics b{display:block;color:white;font-size:26px}.bar{display:flex;height:9px;background:#83e3cc;border-radius:12px;overflow:hidden;margin:18px 0 10px}.bar i{background:#ffb66d}.bar em{background:#ae9cfb}.line{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:6px;align-items:center;margin:8px 0}select{padding:10px;border:1px solid #dfdfeb;border-radius:8px;background:#f3f1ff;color:#4839a8;min-width:0;font:inherit}input{min-width:0}small{letter-spacing:1px}#result{color:#4a38a8;font-weight:bold}#letter{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5fa;padding:16px;border-radius:10px}#focus{max-width:100%}#audit{color:#c8c5ff}button{font-size:13px}h2{font-size:18px;margin:0 0 10px}#status{overflow-wrap:anywhere}@media(max-width:560px){main{padding:8px}.line{grid-template-columns:2fr 1fr}.metrics b{font-size:21px}section{padding:12px}.metrics{gap:10px}header small{display:none}}@media print{#paper{font-size:12px}#paper img{max-height:200px;object-fit:contain}}
 </style></head><body><main><header><b>RentProof</b><small>PRIVATE • ON DEVICE</small><button id="start">New case</button><button id="demo">Reset demo</button></header>
 <h1>Deposit review</h1>
+<details><summary>Property, participants &amp; lease review</summary>
+<section><label>Property reference<input id="ref" maxlength="100"></label>
+<div class="row"><label>Tenant<input id="tenant"></label><label>Owner / agent<input id="owner"></label></div>
+<label>Paste relevant lease clauses<textarea id="lease" rows="4" placeholder="Only matching excerpts are included in your report."></textarea></label>
+<small>English keyword matches · verify against your agreement</small><div id="hits"></div>
+</section></details>
 <section class="hero"><small id="badge"></small><div class="bar"><i id="orange"></i><em id="purple"></em></div><div class="metrics"><div>Deposit<b id="total"></b></div><div>After all charges<b id="net"></b></div><div style="color:#ffb66d">Challenged<b id="risk"></b></div><div>After accepted only<b id="best"></b></div></div><p id="audit"></p></section>
 <section><div class="row"><h2>01 &nbsp; Check each deduction</h2><button id="add">＋ Add charge</button></div><label>Original deposit · INR<input type="number" min="0" step="1" id="deposit"></label><div id="ledger"></div><p>Choose your position on each charge. A negative balance means charges exceed the deposit. Outcomes are scenarios, not guaranteed refunds.</p><details><summary>Preview response to landlord</summary><div id="letter"></div><button id="txt">Download response</button></details></section>
 <section><h2>02 &nbsp; Inspect the evidence</h2><p id="info"></p><div class="row"><label>Link photo pair to <select id="focus"></select></label><button id="auto" class="primary">Auto-align &amp; check</button></div><p id="diag" role="status"></p></section><section><canvas width="800" height="450" id="view" aria-label="Room comparison"></canvas>
@@ -13,11 +19,12 @@ body{background:#f4f5f9;color:#18243d;font:14px system-ui}main{max-width:1000px}
 <div class="row"><label>1 · Move-in photo<input id="first" type="file" accept="image/*"></label><label>2 · Move-out photo<input id="last" type="file" accept="image/*"></label></div>
 <p id="status" role="alert"></p>
 <details><summary>Align move-out photo</summary><p>Match the camera angle first. Both images are cropped to 16:9. Adjust the second image to line up the wall edges.</p><label>Horizontal<input type="range" min="-100" max="100" value="0" id="dx"></label><label>Vertical<input type="range" min="-80" max="80" value="0" id="dy"></label><label>Zoom<input type="range" min="100" max="150" value="100" id="zoom"></label></details>
-<section><label>Room<input id="room" maxlength="80"></label><label>Inspection notes<textarea rows="3" id="notes" placeholder="Record dates, existing marks and anything to check in person."></textarea></label>
+<section><h2>03 &nbsp; Build the inspection record</h2>
+<div class="row"><label>Move-in date<input type="date" id="arrive"></label><label>Move-out date<input type="date" id="leave"></label></div><label>Room<input id="room" maxlength="80"></label><label>Inspection notes<textarea rows="3" id="notes" placeholder="Record dates, existing marks and anything to check in person."></textarea></label>
 <p>Orange marks show pixel changes. Lighting, camera position and furniture can trigger them. Inspect the originals before drawing conclusions.</p>
-<div class="row"><button class="primary" id="print">Print / Save PDF</button><button id="save">Save app HTML</button></div></section>
+<div class="row"><button id="keep">Save room &amp; add next</button><button class="primary" id="print">Print / Save PDF</button><button id="save">Save app HTML</button></div><p id="notice" role="status"></p><div id="saved"></div></section>
 <p>Session only · No photo uploads to a server. Keep original photos separately. Reset or reload clears this inspection.</p></main>
-<div id="paper"><h2>RentProof · Inspection record</h2><pre id="report"></pre><strong>Move-in (left) / Move-out (right)</strong><div id="pair"></div><strong>Highlighted pixel differences</strong><div id="diff"></div><p>Aligned crops only. Differences may reflect lighting or viewpoint. This report does not establish damage, responsibility or capture dates.</p></div>
+<style>#paper article{break-before:page;overflow-wrap:anywhere}#hits,#saved{overflow-wrap:anywhere}#saved button{margin:5px}#notice{color:#993619}</style><div id="paper"><h2>RentProof · Inspection record</h2><pre id="report"></pre><strong>Move-in (left) / Move-out (right)</strong><div id="pair"></div><strong>Highlighted pixel differences</strong><div id="diff"></div><p>Aligned crops only. Differences may reflect lighting or viewpoint. This report does not establish damage, responsibility or capture dates.</p></div>
 <script>
 const $=id=>document.getElementById(id),original='<!doctype html>'+document.documentElement.outerHTML.replace(/<\/script>[\s\S]*$/,'')+'</scr'+'ipt></body></html>';
 const W=800,H=450,c=$('view'),ctx=c.getContext('2d');
@@ -53,10 +60,10 @@ function draw(){
  for(let i=0;i<u.length;i+=4){if(!v.data[i+3])continue;total++;if(changed(u,v.data,i)){v.data.set([255,89,0],i);n++}}
  ctx.putImageData(v,0,0);$('result').textContent=n+' of '+total+' overlapping pixels flagged'
 }
-function reset(d){$('pair').replaceChildren();$('diff').replaceChildren();$('report').textContent='';offset=0;$('diag').textContent="";mode=d;pics=d?[scene(false),scene(true)]:[null,null];tickets=tickets.map(x=>x+1);heat=false;$('room').value=d?'Living room':'';$('notes').value='';$('status').textContent='';$('split').value=50;$('dx').value=$('dy').value=0;$('zoom').value=100;refresh()}
-$('demo').onclick=()=>{if(confirm('Clear photos and notes?')){ $('first').value=$('last').value='';reset(true);init(true)}};
+function reset(d){$('paper').querySelectorAll('article').forEach(x=>x.remove());$('report').textContent='';offset=0;$('diag').textContent="";mode=d;pics=d?[scene(false),scene(true)]:[null,null];tickets=tickets.map(x=>x+1);heat=false;$('room').value=d?'Living room':'';$('notes').value='';$('status').textContent='';$('split').value=50;$('dx').value=$('dy').value=0;$('zoom').value=100;refresh()}
+$('demo').onclick=()=>{if(confirm('Clear the entire case including saved rooms?')){ $('first').value=$('last').value='';reset(true);init(true)}};
 ['first','last'].forEach((id,k)=>$(id).onchange=async e=>{
- let f=e.target.files[0];if(!f)return;offset=0;$('diag').textContent="";if(mode){let room=$('room').value,notes=$('notes').value;reset(false);$('room').value=room;$('notes').value=notes};let ticket=++tickets[k];pics[k]=null;refresh();$('status').textContent='';
+ let f=e.target.files[0];if(!f)return;$('dx').value=$('dy').value=0;$('zoom').value=100;offset=0;$('diag').textContent="";if(mode){let room=$('room').value,notes=$('notes').value;reset(false);$('room').value=room;$('notes').value=notes};let ticket=++tickets[k];pics[k]=null;refresh();$('status').textContent='';
  let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();if(ticket===tickets[k]){pics[k]=im;refresh()}}catch{if(ticket===tickets[k])$('status').textContent='Cannot read image. Try a JPG or PNG.'}finally{URL.revokeObjectURL(url)}
 });
 for(let id of ['dx','dy','zoom'])$(id).oninput=()=>{offset=0;$('diag').textContent="";refresh()};
@@ -65,12 +72,60 @@ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)};
 function move(e){heat=false;$('split').value=100*(e.clientX-c.getBoundingClientRect().left)/c.clientWidth;draw()}
 c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e)};
 $('show').onclick=()=>{heat=true;draw()};
+
+let records=[]
+function excerpts(){
+ let lines=$('lease').value.split(/[.\n]+/).map(x=>x.trim()).filter(x=>/refund|deposit|deduct|wear|repair|paint|clean|notice|penalt|damage/i.test(x))
+ $('hits').replaceChildren(...lines.map(x=>{let p=document.createElement('p');p.textContent=x;return p}))
+ return lines
+}
+$('lease').oninput=excerpts
+function listRooms(){
+ $('saved').replaceChildren()
+ records.forEach((r,i)=>{
+ let line=document.createElement('div'),btn=document.createElement('button')
+ line.textContent=(i+1)+'. '+r.label+' · '+r.charge
+ btn.textContent='Remove';btn.onclick=()=>{if(confirm('Remove this saved room?')){records.splice(i,1);listRooms()}}
+ line.append(btn);$('saved').append(line)
+ })
+}
+function captureRoom(){
+ if(!pics.every(Boolean))throw Error('Select both images to finish this room.')
+ let a=$('arrive').value,b=$('leave').value
+ if(a&&b&&a>b)throw Error('Check date order.')
+ heat=true;draw()
+ return {label:$('room').value.trim()||'Room '+(records.length+1),charge:$('focus').selectedOptions[0]?.text||'General',
+ details:[mode?'Synthetic demo':'User-selected photos',(a||'Undated')+' → '+(b||'Undated'),$('notes').value,$('diag').textContent,$('result').textContent].join('\n'),
+ photos:[...layers,c].map(s=>s.toDataURL())}
+}
+$('keep').onclick=()=>{
+ try{
+ records.push(captureRoom());listRooms();$('first').value=$('last').value='';reset(false)
+ $('notice').textContent='Room held in this tab. Print before closing.'
+ }catch(e){$('notice').textContent=e.message}
+}
 $('print').onclick=async()=>{
- if(!calc()){ $('status').textContent='Correct amounts first.';return}if(!layers.every(Boolean)){$('status').textContent='Select both photos before printing.';return}heat=true;draw();
- $('report').textContent=[sample?'DEMO LEDGER':'Personal ledger',$('letter').textContent,'Photo reference — '+($('focus').selectedOptions[0]?.text||'General'),$('diag').textContent,mode?'SYNTHETIC DEMO':'User-selected photos',new Date().toISOString(),$('room').value,$('notes').value,$('result').textContent].join('\n');
- let images=[...layers,c].map(s=>{let i=new Image();i.src=s.toDataURL();return i});
- $('pair').replaceChildren(images[0],images[1]);$('diff').replaceChildren(images[2]);await Promise.all(images.map(i=>i.decode()));window.print()
-};
+ try{
+ if(!calc())throw Error('Correct the amounts first.')
+ let pages=records.slice()
+ if(pics.some(Boolean)||!pages.length||$('notes').value||$('room').value)pages.push(captureRoom())
+ $('notice').textContent=''
+ $('report').textContent=[sample?'DEMO LEDGER':'Personal ledger',new Date().toISOString(),$('ref').value,'Tenant: '+$('tenant').value+'   Owner / agent: '+$('owner').value,$('letter').textContent,'Lease keyword excerpts (verify originals)',...excerpts(),'Room references reflect charge names when saved.'].join('\n')
+ $('paper').replaceChildren($('paper').querySelector('h2'),$('report'))
+ for(let r of pages){
+ let page=document.createElement('article'),heading=document.createElement('h2'),notes=document.createElement('pre')
+ heading.textContent=r.label+' · '+r.charge;notes.textContent=r.details
+ page.append(heading,notes,'Move-in / Move-out',document.createElement('br'))
+ for(let [j,url] of r.photos.entries()){
+ if(j===2)page.append(document.createElement('br'),'Pixel changes',document.createElement('br'))
+ let im=new Image();im.src=url;await im.decode();page.append(im)
+ }
+ page.append(document.createElement('p'),'Aligned crops. Lighting and viewpoint can change pixels. No determination of damage or liability.')
+ $('paper').append(page)
+ }
+ window.print()
+ }catch(e){$('notice').textContent=e.message}
+}
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([original],{type:'text/html'}));a.download='RentProof.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 let rows=[],sample=true,offset=0
 const money=x=>'₹'+x.toLocaleString('en-IN'),states=['Request receipt','Challenge','Accept']
@@ -95,6 +150,10 @@ function add(name='',value=0,k=0){
  rows.push([n,v,s]);b.onclick=()=>{rows=rows.filter(r=>r[0]!==n);line.remove();calc()};line.oninput=calc;$('ledger').append(line);calc()
 }
 function init(d){
+ records=[]; listRooms()
+ for(let id of ['tenant','owner','ref','lease','arrive','leave'])$(id).value=''
+ $('hits').replaceChildren();$('notice').textContent=''
+
  sample=d;$('badge').textContent=d?'DEMO CASE   /   4B · PARK VIEW':'PERSONAL CASE   /   INR'
  rows=[];$('ledger').replaceChildren();$('deposit').value=d?60000:0
  if(d){add('Living room · wall repair',8500,1);add('Deep cleaning',3200);add('Key replacement',800,2)}else add()
