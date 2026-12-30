@@ -114,4 +114,23 @@ with sync_playwright() as p:
  assert t.input_value('#room')=='Study' and t.input_value('#arrive')=='2026-01-10'
  assert not errors,errors
  print('tamper check, export and restore after reload passed')
+ t.click('#start')
+ t.fill('#deposit','9000')
+ t.locator('#ledger input').first.fill('Lock')
+ t.locator('#ledger input').nth(1).fill('600')
+ t.click('#add')
+ t.locator('#ledger input').nth(2).fill('Paint')
+ t.locator('#ledger input').nth(3).fill('700')
+ t.select_option('#focus','C2')
+ t.locator('#ledger button').first.click()
+ assert t.input_value('#focus')=='C2'
+ t.evaluate('window.print=()=>window.printed=true')
+ t.click('#print')
+ t.wait_for_function('window.printed')
+ assert 'No photo linked' in t.inner_text('#report')
+ assert '₹8,300' in t.inner_text('#report')
+ assert not t.locator('#paper img').count()
+ t.locator('#ledger button').first.click()
+ assert t.input_value('#focus')==''
+ print('no-photo statement and stable charge selection passed')
  b.close()

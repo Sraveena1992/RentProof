@@ -31,7 +31,7 @@ body{background:#f4f5f9;color:#18243d;font:14px system-ui}main{max-width:1000px}
 <section><h2>03 &nbsp; Build the inspection record</h2>
 <div class="row"><label>Move-in date<input type="date" id="arrive"></label><label>Move-out date<input type="date" id="leave"></label></div><label>Room<input id="room" maxlength="80"></label><label>Inspection notes<textarea rows="3" id="notes" placeholder="Record dates, existing marks and anything to check in person."></textarea></label>
 <p>Orange marks show pixel changes. Lighting, camera position and furniture can trigger them. Inspect the originals before drawing conclusions.</p>
-<div class="row"><button id="keep">Save room &amp; add next</button><button class="primary" id="print">Print / Save PDF</button><button id="save">Save app HTML</button></div><p id="notice" role="status"></p><div id="saved"></div></section>
+<div class="row"><button id="keep">Save room &amp; add next</button><button class="primary" id="print">Print / Save PDF</button><button id="save">Save app HTML</button></div><p id="notice" role="status"></p><div id="saved"></div><p>Only have a statement? Print without photos. The report lists which charges have linked pictures. Complete any half-finished pair first.</p></section>
 <p>Session only · No photo uploads to a server. Keep original photos separately. Reset or reload clears this inspection.</p></main>
 <style>#paper article{break-before:page;overflow-wrap:anywhere}#hits,#saved{overflow-wrap:anywhere}#saved button{margin:5px}#notice{color:#993619}</style><div id="paper"><h2>RentProof · Inspection record</h2><pre id="report"></pre><strong>Move-in (left) / Move-out (right)</strong><div id="pair"></div><strong>Highlighted pixel differences</strong><div id="diff"></div><p>Aligned crops only. Differences may reflect lighting or viewpoint. This report does not establish damage, responsibility or capture dates.</p></div>
 <script>
@@ -131,6 +131,21 @@ function excerpts(){
  return lines
 }
 $('lease').oninput=excerpts
+function review(pages){
+ const linked=new Set(pages.map(p=>p.ref))
+ const summary=['DEDUCTION REVIEW',pages.length+' photo pair(s) · Links do not verify responsibility.']
+ for(const [n,v,s] of rows){
+  if(!+v.value&&!n.value.trim())continue
+  summary.push([n.dataset.ref,n.value||'Unnamed',money(+v.value),s.value,linked.has(n.dataset.ref)?'Photo linked':'No photo linked'].join(' · '))
+ }
+ for(const p of pages){
+  if(!p.ref)continue
+  let current=rows.find(([n])=>n.dataset.ref===p.ref)
+  if(!current)summary.push(p.label+' · '+p.ref+' removed. Treat this as a historical reference.')
+  else if(p.charge!==p.ref+' · '+(current[0].value||'Unnamed charge'))summary.push(p.label+' · '+p.ref+' renamed since capture. Check the original label.')
+ }
+ return summary
+}
 function listRooms(){
  $('saved').replaceChildren()
  records.forEach((r,i)=>{
@@ -145,7 +160,7 @@ function captureRoom(){
  let a=$('arrive').value,b=$('leave').value
  if(a&&b&&a>b)throw Error('Check date order.')
  heat=true;draw()
- return {label:$('room').value.trim()||'Room '+(records.length+1),charge:$('focus').selectedOptions[0]?.text||'General',
+ return {label:$('room').value.trim()||'Room '+(records.length+1),ref:$('focus').value,charge:$('focus').selectedOptions[0]?.text||'General',
  details:[mode?'Synthetic demo':'User-selected photos',(a||'Undated')+' → '+(b||'Undated'),$('notes').value,$('diag').textContent,$('result').textContent].join('\n'),
  photos:[...layers,c].map(s=>s.toDataURL())}
 }
@@ -159,9 +174,11 @@ $('print').onclick=async()=>{
  try{
  if(!calc())throw Error('Correct the amounts first.')
  let pages=records.slice()
- if(pics.some(Boolean)||!pages.length||$('notes').value||$('room').value)pages.push(captureRoom())
+ if(pics.some(Boolean))pages.push(captureRoom())
+ const summary=review(pages)
+ if(!pics.some(Boolean)&&($('notes').value||$('room').value))summary.push('Unpaired notes', $('room').value,$('notes').value)
  $('notice').textContent=''
- $('report').textContent=[sample?'DEMO LEDGER':'Personal ledger',new Date().toISOString(),$('ref').value,'Tenant: '+$('tenant').value+'   Owner / agent: '+$('owner').value,$('letter').textContent,'Lease keyword excerpts (verify originals)',...excerpts(),'Room references reflect charge names when saved.'].join('\n')
+ $('report').textContent=[...summary,sample?'DEMO LEDGER':'Personal ledger',new Date().toISOString(),$('ref').value,'Tenant: '+$('tenant').value+'   Owner / agent: '+$('owner').value,$('letter').textContent,'Lease keyword excerpts (verify originals)',...excerpts(),'Room references reflect charge names when saved.'].join('\n')
  $('paper').replaceChildren($('paper').querySelector('h2'),$('report'))
  for(let r of pages){
  let page=document.createElement('article'),heading=document.createElement('h2'),notes=document.createElement('pre')
@@ -178,7 +195,7 @@ $('print').onclick=async()=>{
  }catch(e){$('notice').textContent=e.message}
 }
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([original],{type:'text/html'}));a.download='RentProof.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
-let rows=[],sample=true,offset=0
+let rows=[],sample=true,offset=0,nextCharge=0
 const money=x=>'₹'+x.toLocaleString('en-IN'),states=['Request receipt','Challenge','Accept']
 $('offer').oninput=calc
 function calc(){
@@ -206,17 +223,17 @@ function calc(){
   else names.set(key,i+1)
  })
  $('repeats').textContent=ok?alerts.join(' '):''
- let selected=$('focus').selectedIndex
- $('focus').replaceChildren(...rows.map(([name],i)=>new Option((i+1)+'. '+(name.value||'Unnamed charge'),i)))
- $('focus').selectedIndex=Math.max(0,Math.min(selected,rows.length-1))
- $('letter').textContent=ok?['Hello, please review the proposed deductions from my '+money(d)+' deposit.',...rows.map(([name,v,k])=>['Please provide an itemised receipt for ','I dispute this charge and request a review of ','I accept '][k.selectedIndex]+(name.value||'Unnamed charge')+' ('+money(+v.value)+').'),'Balance after all proposed charges is '+money(d-all)+'. Please send a reconciled statement and confirm the refund date.'].join('\n'):'Correct amounts first.'
+ let selected=$('focus').value
+ $('focus').replaceChildren(new Option('General room record',''),...rows.map(([name])=>new Option(name.dataset.ref+' · '+(name.value||'Unnamed charge'),name.dataset.ref)))
+ $('focus').value=rows.some(([name])=>name.dataset.ref===selected)?selected:''
+ $('letter').textContent=ok?['Hello, please review the proposed deductions from my '+money(d)+' deposit.',...rows.filter(([n,v])=>n.value.trim()||+v.value).map(([name,v,k])=>['Please provide an itemised receipt for ','I dispute this charge and request a review of ','I accept '][k.selectedIndex]+(name.value||'Unnamed charge')+' ('+money(+v.value)+').'),'Balance after all proposed charges is '+money(d-all)+'. Please send a reconciled statement and confirm the refund date.'].join('\n'):'Correct amounts first.'
  if(ok)$('letter').textContent+=[...(quoted?['Refund offered: '+money(+offer.value)+'. '+message]:[]),...alerts].map(x=>'\n'+x).join('')
  return ok
 }
 function add(name='',value=0,k=0){
  let line=document.createElement('div');line.className='line'
  line.innerHTML='<input aria-label="Charge" placeholder="Charge name" maxlength="70"><input aria-label="Rupees" type="number" min="0"><select aria-label="Decision"></select><button aria-label="Remove charge">Remove</button>'
- let [n,v,s,b]=line.children;n.value=name;v.value=value;states.forEach(x=>s.add(new Option(x)));s.selectedIndex=k
+ let [n,v,s,b]=line.children;n.dataset.ref='C'+(++nextCharge);n.value=name;v.value=value;states.forEach(x=>s.add(new Option(x)));s.selectedIndex=k
  rows.push([n,v,s]);b.onclick=()=>{rows=rows.filter(r=>r[0]!==n);line.remove();calc()};line.oninput=calc;$('ledger').append(line);calc()
 }
 function init(d){
@@ -226,8 +243,8 @@ function init(d){
  $('hits').replaceChildren();$('notice').textContent=''
 
  sample=d;$('badge').textContent=d?'DEMO CASE   /   4B · PARK VIEW':'PERSONAL CASE   /   INR'
- rows=[];$('ledger').replaceChildren();$('deposit').value=d?60000:0
- if(d){add('Living room · wall repair',8500,1);add('Deep cleaning',3200);add('Key replacement',800,2)}else add()
+ nextCharge=0;rows=[];$('ledger').replaceChildren();$('deposit').value=d?60000:0
+ if(d){add('Living room · wall repair',8500,1);add('Deep cleaning',3200);add('Key replacement',800,2);$('focus').value='C1'}else add()
  calc()
 }
 $('add').onclick=()=>add();$('deposit').oninput=calc
