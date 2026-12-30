@@ -10,3 +10,4 @@ jobs:
       - run: pip install playwright
       - run: playwright install --with-deps chromium
       - run: python verify.py
+      - run: python challenge.py

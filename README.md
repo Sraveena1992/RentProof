@@ -4,7 +4,7 @@
 
 **Compare the room. Reconcile the refund. Keep the evidence.**
 
-[**Try the live demo →**](https://rawcdn.githack.com/Sraveena1992/RentProof/1da645eff434e978830b30c6f75293462e5e9fd0/index.html) · [Offline download](https://github.com/Sraveena1992/RentProof/releases/latest) · [Privacy](PRIVACY.md) · [Android](android/README.md)
+[**Walk through a sample checkout →**](docs/REVIEW.md) · [Offline download](https://github.com/Sraveena1992/RentProof/releases/latest) · [Privacy](PRIVACY.md) · [Android](android/README.md)
 
 [![Inspection tests](https://github.com/Sraveena1992/RentProof/actions/workflows/check.yml/badge.svg)](https://github.com/Sraveena1992/RentProof/actions/workflows/check.yml)
 
@@ -42,7 +42,7 @@ The demo uses fictional amounts and a synthetic room. No account or personal fil
 
 Download the release ZIP and extract it. Open **index.html** in a current Chrome browser. HTML, CSS, JavaScript and the demo are inside that file. Canvas processes photos locally, Web Crypto checks records and the browser prints the PDF. The Android build bundles the same page and requests no Internet permission.
 
-The third-party raw.githack.com demo is for fictional data only. For real inspection photos, download the release and use it locally. The hosted demo needs a connection for its first load and may need one on refresh. For an offline inspection, use the extracted file and locally stored images. Browser memory clears on reload. Export each move-in record and the final report before closing. A cloud file provider or printer may transfer files separately.
+For an offline inspection, use the extracted file and locally stored images. Browser memory clears on reload. Export each move-in record and the final report before closing. A cloud file provider or printer may transfer files separately.
 
 > **Keep records private.** JSON files are unencrypted. SHA-256 detects a changed payload when the original checksum is retained. Someone can regenerate the checksum. It cannot establish a capture date or prove who caused damage.
 
@@ -58,6 +58,7 @@ The third-party raw.githack.com demo is for fictional data only. For real inspec
 python -m pip install playwright
 python -m playwright install chromium
 python verify.py
+python challenge.py
 ```
 
 Set CHROME_BIN to your Chrome executable to run against Google Chrome. The suite checks mobile width, offline arithmetic, duplicate flags, photo comparison, PDF generation, two-room export, reset, archive restoration and rejection of edited records.
